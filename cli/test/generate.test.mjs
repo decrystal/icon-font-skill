@@ -40,6 +40,8 @@ test('generateIconfont writes default compatible iconfont runtime with metadata'
   assert.match(script, /__iconfont_js_cli_sprite__/);
   assert.match(script, /<symbol id=\\"icon-add-user\\" viewBox=\\"0 0 24 24\\">/);
   assert.match(script, /existing\.parentNode\.removeChild\(existing\)/);
+  assert.equal(script.trim().split('\n').length, 1);
+  assert.doesNotMatch(script, /\n\s{2,}/);
   assert.deepEqual(metadata.icons.map((icon) => icon.type), ['icon-add-user']);
   assert.equal(metadata.icons[0].source, 'add-user.svg');
 });

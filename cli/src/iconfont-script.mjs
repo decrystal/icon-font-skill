@@ -24,32 +24,7 @@ export function renderIconfontScript(result) {
   const svgSprite = `<svg id="${SPRITE_ID}" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;" xmlns="http://www.w3.org/2000/svg">${symbols}</svg>`;
   const encodedMetadata = encodeMetadata(metadata);
 
-  return `/* ${METADATA_PREFIX} ${encodedMetadata} */
-(function () {
-  var spriteId = ${JSON.stringify(SPRITE_ID)};
-  var svgSprite = ${JSON.stringify(svgSprite)};
-
-  function mountIconfontSprite() {
-    if (!document || !document.body) return;
-    var existing = document.getElementById(spriteId);
-    if (existing && existing.parentNode) {
-      existing.parentNode.removeChild(existing);
-    }
-    var container = document.createElement('div');
-    container.innerHTML = svgSprite;
-    var sprite = container.firstElementChild;
-    if (sprite) {
-      document.body.insertBefore(sprite, document.body.firstChild);
-    }
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', mountIconfontSprite);
-  } else {
-    mountIconfontSprite();
-  }
-})();
-`;
+  return `/* ${METADATA_PREFIX} ${encodedMetadata} */(function(){var spriteId=${JSON.stringify(SPRITE_ID)};var svgSprite=${JSON.stringify(svgSprite)};function mountIconfontSprite(){if(!document||!document.body)return;var existing=document.getElementById(spriteId);if(existing&&existing.parentNode){existing.parentNode.removeChild(existing)}var container=document.createElement('div');container.innerHTML=svgSprite;var sprite=container.firstElementChild;if(sprite){document.body.insertBefore(sprite,document.body.firstChild)}}if(document.readyState==='loading'){document.addEventListener('DOMContentLoaded',mountIconfontSprite)}else{mountIconfontSprite()}})();`;
 }
 
 export function parseIconfontMetadata(scriptText) {
