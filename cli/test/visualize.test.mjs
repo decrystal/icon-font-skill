@@ -34,7 +34,7 @@ test('renderPreviewHtml includes search, icon labels, source names, and warning 
     scriptFileName: 'iconfont.js',
   });
 
-  assert.match(html, /<input[^>]+id="icon-search"/);
+  assert.match(html, /<input[^>]+id="iconfont-preview-search"/);
   assert.match(html, /icon-large/);
   assert.match(html, /large\.svg/);
   assert.match(html, /warning-badge/);

@@ -20,7 +20,7 @@ export function renderPreviewHtml(metadata, options = {}) {
     body { margin: 0; color: #1f2937; background: #f8fafc; }
     header { padding: 24px 32px 16px; background: #ffffff; border-bottom: 1px solid #e5e7eb; }
     h1 { margin: 0 0 12px; font-size: 24px; line-height: 1.2; }
-    #icon-search { width: min(480px, 100%); box-sizing: border-box; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
+    #iconfont-preview-search { width: min(480px, 100%); box-sizing: border-box; padding: 10px 12px; border: 1px solid #cbd5e1; border-radius: 6px; font-size: 14px; }
     main { padding: 24px 32px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
     .icon-card { min-height: 132px; padding: 14px; border: 1px solid #e5e7eb; border-radius: 8px; background: #ffffff; display: flex; flex-direction: column; gap: 8px; }
@@ -36,7 +36,7 @@ export function renderPreviewHtml(metadata, options = {}) {
 <body>
   <header>
     <h1>Iconfont Preview</h1>
-    <input id="icon-search" type="search" placeholder="Search icon type or source" aria-label="Search icons">
+    <input id="iconfont-preview-search" type="search" placeholder="Search icon type or source" aria-label="Search icons">
   </header>
   <main>
     <section class="grid" id="icon-grid">
@@ -45,7 +45,7 @@ export function renderPreviewHtml(metadata, options = {}) {
     ${skipped.length > 0 ? renderSkipped(skipped) : ''}
   </main>
   <script>
-    var search = document.getElementById('icon-search');
+    var search = document.getElementById('iconfont-preview-search');
     var cards = Array.prototype.slice.call(document.querySelectorAll('.icon-card'));
     search.addEventListener('input', function () {
       var query = search.value.trim().toLowerCase();
@@ -53,6 +53,7 @@ export function renderPreviewHtml(metadata, options = {}) {
         card.hidden = query && !card.dataset.search.includes(query);
       });
     });
+    window.__iconfontPreviewReady = true;
   </script>
 </body>
 </html>
