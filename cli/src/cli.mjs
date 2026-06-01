@@ -1,3 +1,5 @@
+import { runGenerateCommand } from './generate.mjs';
+
 const COMMANDS = new Set(['generate', 'visualize']);
 
 const HELP_TEXT = `iconfont-js-cli
@@ -113,11 +115,7 @@ export async function runCli(argv, io = defaultIo(), handlers = {}) {
   try {
     if (command === 'generate') {
       const options = buildGenerateOptions(parsed);
-      if (!handlers.generate) {
-        io.stderr('generate command is not implemented yet.');
-        return 1;
-      }
-      await handlers.generate(options, io);
+      await (handlers.generate ?? runGenerateCommand)(options, io);
       return 0;
     }
 
