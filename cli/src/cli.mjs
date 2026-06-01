@@ -1,4 +1,5 @@
 import { runGenerateCommand } from './generate.mjs';
+import { runVisualizeCommand } from './visualize.mjs';
 
 const COMMANDS = new Set(['generate', 'visualize']);
 
@@ -120,11 +121,7 @@ export async function runCli(argv, io = defaultIo(), handlers = {}) {
     }
 
     const options = buildVisualizeOptions(parsed);
-    if (!handlers.visualize) {
-      io.stderr('visualize command is not implemented yet.');
-      return 1;
-    }
-    await handlers.visualize(options, io);
+    await (handlers.visualize ?? runVisualizeCommand)(options, io);
     return 0;
   } catch (error) {
     io.stderr(error.message);

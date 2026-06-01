@@ -4,6 +4,7 @@ import path from 'node:path';
 import { listSvgFiles, writeTextFile } from './fs-utils.mjs';
 import { renderIconfontScript } from './iconfont-script.mjs';
 import { assertUniqueIconTypes, parseSvgFile } from './svg.mjs';
+import { writePreviewFromScript } from './visualize.mjs';
 
 export async function generateIconfont(options) {
   await assertInputDirectory(options.input);
@@ -39,12 +40,24 @@ export async function generateIconfont(options) {
   const script = renderIconfontScript(generationResult);
   await writeTextFile(outputFile, script);
 
+  if (options.visualize) {
+    const preview = await writePreviewFromScript({
+      input: outputFile,
+      output: options.output,
+      file: 'preview.html',
+    });
+    generationResult.previewFile = preview.outputFile;
+  }
+
   return generationResult;
 }
 
 export async function runGenerateCommand(options, io) {
   const result = await generateIconfont(options);
   io.stdout(`Generated ${result.icons.length} icons to ${result.outputFile}`);
+  if (result.previewFile) {
+    io.stdout(`Generated preview to ${result.previewFile}`);
+  }
 
   const warnedIcons = result.icons.filter((icon) => icon.warnings.length > 0);
   if (warnedIcons.length > 0) {
