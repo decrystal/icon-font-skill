@@ -11,11 +11,13 @@
     "cli"
   ],
   "bin": {
-    "iconfont-js-cli": "./bin/iconfont-js-cli.mjs"
+    "iconfont-js-cli": "bin/iconfont-js-cli.mjs"
   },
   "files": [
     "bin",
     "src",
+    "README.md",
+    "LICENSE",
     "package.json"
   ],
   "scripts": {
