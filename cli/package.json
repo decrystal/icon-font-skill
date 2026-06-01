@@ -3,6 +3,13 @@
   "version": "0.1.0",
   "description": "Generate Ant Design createFromIconfontCN-compatible iconfont scripts from local SVG files.",
   "type": "module",
+  "keywords": [
+    "iconfont",
+    "svg",
+    "antd",
+    "ant-design",
+    "cli"
+  ],
   "bin": {
     "iconfont-js-cli": "./bin/iconfont-js-cli.mjs"
   },

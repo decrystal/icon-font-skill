@@ -1,0 +1,4 @@
+interface:
+  display_name: "Icon Font Generator"
+  short_description: "Generate local iconfont.js from SVG icons"
+  default_prompt: "Use $icon-font-skill to generate a local Ant Design iconfont.js from my SVG icon directory."
