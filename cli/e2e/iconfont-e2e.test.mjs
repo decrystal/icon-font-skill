@@ -1,6 +1,7 @@
 import { strict as assert } from 'node:assert';
 import { execFile, spawn } from 'node:child_process';
 import { mkdir, mkdtemp, readFile, writeFile } from 'node:fs/promises';
+import net from 'node:net';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -97,24 +98,34 @@ test('generated iconfont runtime renders through SVG use and preview search work
 
 async function launchChrome() {
   const userDataDir = await createTempDir();
+  const port = await getFreePort();
+  let stderr = '';
   const child = spawn(chromePath, [
     '--headless=new',
     '--disable-gpu',
     '--no-first-run',
     '--no-default-browser-check',
-    '--remote-debugging-port=0',
+    '--remote-debugging-address=127.0.0.1',
+    `--remote-debugging-port=${port}`,
     `--user-data-dir=${userDataDir}`,
     'about:blank',
   ], {
-    stdio: 'ignore',
+    stdio: ['ignore', 'ignore', 'pipe'],
   });
 
   child.on('error', (error) => {
     throw error;
   });
+  child.stderr?.on('data', (chunk) => {
+    stderr += String(chunk);
+  });
 
-  const portFile = path.join(userDataDir, 'DevToolsActivePort');
-  const port = await waitForDevToolsPort(portFile);
+  try {
+    await waitForChromeCdp(port, child);
+  } catch (error) {
+    child.kill('SIGTERM');
+    throw new Error(`${error.message}${stderr ? `\nChrome stderr:\n${stderr}` : ''}`);
+  }
 
   return {
     async newPage() {
@@ -142,19 +153,33 @@ async function launchChrome() {
   };
 }
 
-async function waitForDevToolsPort(portFile) {
+async function getFreePort() {
+  return new Promise((resolve, reject) => {
+    const server = net.createServer();
+    server.listen(0, '127.0.0.1', () => {
+      const address = server.address();
+      const port = address.port;
+      server.close(() => resolve(port));
+    });
+    server.on('error', reject);
+  });
+}
+
+async function waitForChromeCdp(port, child) {
   let lastError;
-  for (let attempt = 0; attempt < 100; attempt += 1) {
+  for (let attempt = 0; attempt < 300; attempt += 1) {
+    if (child.exitCode !== null) {
+      throw new Error(`Chrome exited before CDP was ready with code ${child.exitCode}`);
+    }
     try {
-      const content = await readFile(portFile, 'utf8');
-      const [port] = content.trim().split('\n');
-      if (port) return port;
+      const response = await fetch(`http://127.0.0.1:${port}/json/version`);
+      if (response.ok) return;
     } catch (error) {
       lastError = error;
     }
     await delay(50);
   }
-  throw new Error(`Chrome did not expose DevToolsActivePort: ${lastError?.message ?? 'timeout'}`);
+  throw new Error(`Chrome DevTools Protocol was not ready on port ${port}: ${lastError?.message ?? 'timeout'}`);
 }
 
 async function createChromeTarget(port) {

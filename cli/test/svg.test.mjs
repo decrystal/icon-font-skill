@@ -94,6 +94,75 @@ test('parseSvgFile derives viewBox from numeric width and height', async () => {
   assert.ok(result.icon.warnings.some((warning) => /Derived viewBox/.test(warning)));
 });
 
+test('parseSvgFile preserves safe root presentation attributes for symbols', async () => {
+  const dir = await createTempDir();
+  const file = path.join(dir, 'stroke-root.svg');
+  await writeFile(
+    file,
+    svgWithBody(
+      '<path d="M4 12h16"/>',
+      'viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" onclick="alert(1)"',
+    ),
+  );
+
+  const result = await parseSvgFile(file, {
+    inputDir: dir,
+    prefix: 'icon',
+    warnSizeKb: 50,
+    maxSizeKb: 100,
+  });
+
+  assert.equal(result.status, 'accepted');
+  assert.deepEqual(result.icon.symbolAttrs, {
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': '1.8',
+    'stroke-linecap': 'round',
+    'stroke-linejoin': 'round',
+  });
+});
+
+test('parseSvgFile adds outline fallback for CSS-styled open-path icons', async () => {
+  const dir = await createTempDir();
+  const file = path.join(dir, 'theme-sun.svg');
+  await writeFile(
+    file,
+    svgWithBody('<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2"></path>'),
+  );
+
+  const result = await parseSvgFile(file, {
+    inputDir: dir,
+    prefix: 'icon',
+    warnSizeKb: 50,
+    maxSizeKb: 100,
+  });
+
+  assert.equal(result.status, 'accepted');
+  assert.deepEqual(result.icon.symbolAttrs, {
+    fill: 'none',
+    stroke: 'currentColor',
+    'stroke-width': '1.8',
+    'stroke-linecap': 'round',
+    'stroke-linejoin': 'round',
+  });
+});
+
+test('parseSvgFile keeps no-paint closed path icons as filled icons', async () => {
+  const dir = await createTempDir();
+  const file = path.join(dir, 'filled-square.svg');
+  await writeFile(file, svgWithBody('<path d="M2 2h20v20H2z"></path>'));
+
+  const result = await parseSvgFile(file, {
+    inputDir: dir,
+    prefix: 'icon',
+    warnSizeKb: 50,
+    maxSizeKb: 100,
+  });
+
+  assert.equal(result.status, 'accepted');
+  assert.deepEqual(result.icon.symbolAttrs, {});
+});
+
 test('parseSvgFile strips unsafe elements, event attributes, and external references', async () => {
   const dir = await createTempDir();
   const file = path.join(dir, 'unsafe.svg');

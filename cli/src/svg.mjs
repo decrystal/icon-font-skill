@@ -2,6 +2,31 @@ import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 
 const UNSAFE_ELEMENTS = ['script', 'foreignObject', 'iframe', 'object', 'embed'];
+const PRESENTATION_ATTRS = [
+  'fill',
+  'stroke',
+  'stroke-width',
+  'stroke-linecap',
+  'stroke-linejoin',
+  'stroke-miterlimit',
+  'stroke-dasharray',
+  'stroke-dashoffset',
+  'stroke-opacity',
+  'fill-opacity',
+  'fill-rule',
+  'clip-rule',
+  'opacity',
+  'color',
+  'vector-effect',
+];
+const PRESENTATION_ATTR_SET = new Set(PRESENTATION_ATTRS);
+const OUTLINE_FALLBACK_ATTRS = {
+  fill: 'none',
+  stroke: 'currentColor',
+  'stroke-width': '1.8',
+  'stroke-linecap': 'round',
+  'stroke-linejoin': 'round',
+};
 
 export function toIconType(filePath, prefix = 'icon') {
   const basename = path.basename(filePath).replace(/\.svg$/i, '');
@@ -59,6 +84,7 @@ export async function parseSvgFile(filePath, options) {
       source,
       sizeBytes,
       viewBox: parsed.viewBox,
+      symbolAttrs: parsed.symbolAttrs,
       body: parsed.body,
       warnings,
     },
@@ -100,10 +126,12 @@ export function parseSvgContent(content) {
   if (!body) {
     return { ok: false, reason: 'SVG symbol body is empty after sanitization' };
   }
+  const symbolAttrs = deriveSymbolAttrs(attrs, match[2]);
 
   return {
     ok: true,
     viewBox: normalizeWhitespace(viewBox),
+    symbolAttrs,
     body,
     warnings,
   };
@@ -134,6 +162,73 @@ function parseAttributes(rawAttrs) {
     attrs[match[1]] = match[2] ?? match[3] ?? '';
   }
   return attrs;
+}
+
+function deriveSymbolAttrs(rootAttrs, rawBody) {
+  const symbolAttrs = extractPresentationAttrs(rootAttrs);
+  if (Object.keys(symbolAttrs).length > 0) return symbolAttrs;
+
+  if (!hasPaintAttributes(rawBody) && isLikelyCssStyledOutlineIcon(rawBody)) {
+    return { ...OUTLINE_FALLBACK_ATTRS };
+  }
+
+  return {};
+}
+
+function extractPresentationAttrs(attrs) {
+  const symbolAttrs = {};
+  for (const attrName of PRESENTATION_ATTRS) {
+    if (attrs[attrName] !== undefined && isSafePresentationValue(attrs[attrName])) {
+      symbolAttrs[attrName] = normalizeWhitespace(attrs[attrName]);
+    }
+  }
+
+  if (attrs.style) {
+    const styleAttrs = parsePresentationStyle(attrs.style);
+    for (const attrName of PRESENTATION_ATTRS) {
+      if (styleAttrs[attrName] !== undefined && symbolAttrs[attrName] === undefined) {
+        symbolAttrs[attrName] = styleAttrs[attrName];
+      }
+    }
+  }
+
+  return symbolAttrs;
+}
+
+function parsePresentationStyle(styleText) {
+  const attrs = {};
+  for (const declaration of String(styleText).split(';')) {
+    const [rawName, ...rawValueParts] = declaration.split(':');
+    if (!rawName || rawValueParts.length === 0) continue;
+    const name = rawName.trim().toLowerCase();
+    const value = rawValueParts.join(':').trim();
+    if (!PRESENTATION_ATTR_SET.has(name)) continue;
+    if (!isSafePresentationValue(value)) continue;
+    attrs[name] = normalizeWhitespace(value);
+  }
+  return attrs;
+}
+
+function hasPaintAttributes(rawSvgFragment) {
+  return /\s(?:fill|stroke|style)\s*=/i.test(rawSvgFragment);
+}
+
+function isLikelyCssStyledOutlineIcon(rawBody) {
+  const pathDs = [];
+  const pathPattern = /<path\b[^>]*\sd\s*=\s*(?:"([^"]*)"|'([^']*)')/gi;
+  let match;
+  while ((match = pathPattern.exec(rawBody)) !== null) {
+    pathDs.push(match[1] ?? match[2] ?? '');
+  }
+
+  if (pathDs.length === 0) return false;
+  return pathDs.every((d) => !/[zZ]/.test(d));
+}
+
+function isSafePresentationValue(value) {
+  const normalized = String(value).trim();
+  if (!normalized) return false;
+  return !/(?:javascript:|data:|https?:|\/\/)/i.test(normalized);
 }
 
 function parseSvgLength(rawValue) {

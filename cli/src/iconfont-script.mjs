@@ -19,7 +19,7 @@ export function renderIconfontScript(result) {
   };
 
   const symbols = result.icons
-    .map((icon) => `<symbol id="${escapeHtmlAttr(icon.type)}" viewBox="${escapeHtmlAttr(icon.viewBox)}">${icon.body}</symbol>`)
+    .map((icon) => `<symbol id="${escapeHtmlAttr(icon.type)}" viewBox="${escapeHtmlAttr(icon.viewBox)}"${renderAttrs(icon.symbolAttrs)}>${icon.body}</symbol>`)
     .join('');
   const svgSprite = `<svg id="${SPRITE_ID}" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden;" xmlns="http://www.w3.org/2000/svg">${symbols}</svg>`;
   const encodedMetadata = encodeMetadata(metadata);
@@ -54,4 +54,12 @@ function escapeHtmlAttr(value) {
     .replace(/"/g, '&quot;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;');
+}
+
+function renderAttrs(attrs = {}) {
+  const entries = Object.entries(attrs);
+  if (entries.length === 0) return '';
+  return entries
+    .map(([name, value]) => ` ${name}="${escapeHtmlAttr(value)}"`)
+    .join('');
 }

@@ -46,6 +46,29 @@ test('generateIconfont writes default compatible iconfont runtime with metadata'
   assert.equal(metadata.icons[0].source, 'add-user.svg');
 });
 
+test('generateIconfont writes symbol paint attributes for outline icons', async () => {
+  const dir = await createTempDir();
+  const output = path.join(dir, 'public', 'iconfont-js');
+  await writeSvg(
+    path.join(dir, 'icons', 'theme-sun.svg'),
+    '<circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2"></path>',
+  );
+
+  await generateIconfont({
+    input: path.join(dir, 'icons'),
+    output,
+    file: 'iconfont.js',
+    prefix: 'icon',
+    warnSizeKb: 50,
+    maxSizeKb: 100,
+    visualize: false,
+  });
+
+  const script = await readFile(path.join(output, 'iconfont.js'), 'utf8');
+
+  assert.match(script, /<symbol id=\\"icon-theme-sun\\" viewBox=\\"0 0 24 24\\" fill=\\"none\\" stroke=\\"currentColor\\" stroke-width=\\"1.8\\" stroke-linecap=\\"round\\" stroke-linejoin=\\"round\\">/);
+});
+
 test('generateIconfont fails on duplicate generated icon types', async () => {
   const dir = await createTempDir();
   await writeSvg(path.join(dir, 'icons', 'add-user.svg'), '<path d="M0 0h1v1z"/>');
