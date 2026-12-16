@@ -1,15 +1,19 @@
 import { runGenerateCommand } from './generate.mjs';
 import { runVisualizeCommand } from './visualize.mjs';
 
-const COMMANDS = new Set(['generate', 'visualize']);
+import { runSearchCommand } from './search.mjs';
+
+const COMMANDS = new Set(['generate', 'visualize', 'search']);
 
 const HELP_TEXT = `iconfont-js-cli
 
 Usage:
   iconfont-js-cli generate --input <svg-dir> [--output public/iconfont-js] [--visualize]
   iconfont-js-cli visualize --input <iconfont-js-file> [--output <dir>]
+  iconfont-js-cli search --config <catalog.json> [--query <terms>] [--preview <new.html>]
 
 Commands:
+  search      Look up existing symbols and their project-specific uses (JSON)
   generate    Generate an Ant Design createFromIconfontCN-compatible iconfont.js
   visualize   Generate preview.html from a generated iconfont.js
 
@@ -114,6 +118,11 @@ export async function runCli(argv, io = defaultIo(), handlers = {}) {
   }
 
   try {
+    if (command === 'search') {
+      await (handlers.search ?? runSearchCommand)(parsed, io);
+      return 0;
+    }
+
     if (command === 'generate') {
       const options = buildGenerateOptions(parsed);
       await (handlers.generate ?? runGenerateCommand)(options, io);

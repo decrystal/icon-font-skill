@@ -1,4 +1,4 @@
 interface:
-  display_name: "Icon Font Generator"
-  short_description: "Generate local iconfont.js from SVG icons"
-  default_prompt: "Use $icon-font-skill to generate a local Ant Design iconfont.js from my SVG icon directory."
+  display_name: "Icon Font Lookup & Generator"
+  short_description: "Find existing icons by use before generating new ones"
+  default_prompt: "Use $icon-font-skill to find the icon used for this state or action. Show its source before proposing a new asset."

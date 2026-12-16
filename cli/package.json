@@ -1,7 +1,7 @@
 {
   "name": "iconfont-js-cli",
-  "version": "0.1.2",
-  "description": "Generate Ant Design createFromIconfontCN-compatible iconfont scripts from local SVG files.",
+  "version": "0.2.0",
+  "description": "Search existing iconfont symbols by usage, preview matches and generate Ant Design compatible scripts from local SVG files.",
   "type": "module",
   "keywords": [
     "iconfont",
