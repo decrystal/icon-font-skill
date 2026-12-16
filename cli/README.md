@@ -1,6 +1,27 @@
 # iconfont-js-cli
 
-Generate an Ant Design `createFromIconfontCN` compatible `iconfont.js` from local SVG files.
+Look up existing symbols or generate an Ant Design `createFromIconfontCN` compatible `iconfont.js` from local SVG files.
+
+## Search existing icons (0.2.0+)
+
+Keep a local catalog such as `iconfont.config.json` in the consuming project, not in this package. List one file per loaded sprite, not identical web and desktop copies. `inputs` are relative to the config. `uses` is optional: add a record per non-obvious use of a symbol, not a copy of the entire library.
+
+```json
+{
+  "inputs": ["public/iconfont.js", "public/iconfont-js/iconfont.js"],
+  "uses": [
+    {"type":"icon-X", "scene":"关闭弹窗", "at":"Dialog.tsx", "aliases":["close", "叉号"]}
+  ]
+}
+```
+
+```bash
+iconfont-js-cli search --config iconfont.config.json --query '关闭 弹窗' --preview matches.html
+```
+
+Read-only unless `--preview` is given, which creates a **new** offline HTML file in the current directory or at the specified path. Existing files are never replaced. The preview uses the original shapes as static images, not application styling, transforms or animation. No input script is executed. Use trusted local project assets.
+
+`search` supports this CLI's generated `var svgSprite` scripts and the classic `window._iconfont_svg_string_…='<svg>…</svg>'` export with literal double-quoted symbol IDs. It does not evaluate arbitrary JS, inspect a running page, infer call sites or index standalone files. JSON stdout contains `type`, `input`, optional generated `source`, and matched `uses`. Without a query it lists the catalog. All terms must match the type, source or a single use (case insensitive); split Chinese phrases into words as needed. No results is `[]`, **not** evidence that the design is missing. Duplicate symbols, unknown labels, unsupported files and missing inputs are errors. `visualize` remains specific to generated scripts with metadata.
 
 ## Usage
 
